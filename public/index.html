@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow - Quản lý Công việc & Tiến độ Dự án Kanban</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <!-- ==================== 1. AUTH VIEW ==================== -->
+  <div id="authView" class="auth-page">
+    <div class="auth-container">
+      <section class="auth-hero">
+        <div class="hero-badge">ĐỒ ÁN 2 • KANBAN SYSTEM</div>
+        <h1>TaskFlow</h1>
+        <p class="hero-desc">
+          Hệ thống quản lý công việc và theo dõi tiến độ dự án theo mô hình Kanban trực quan, hỗ trợ điều phối nhóm, đính kèm tài liệu và báo cáo hiệu suất theo thời gian thực.
+        </p>
+        <ul class="hero-features">
+          <li>Bảng Kanban 3 cột kéo thả mượt mà (To Do, In Progress, Done)</li>
+          <li>Quản lý đa dự án, phân công thành viên theo vai trò</li>
+          <li>Đính kèm tài liệu, trao đổi bình luận ngay trên từng thẻ</li>
+          <li>Dashboard thống kê tỷ lệ hoàn thành & cảnh báo trễ hạn</li>
+        </ul>
+      </section>
+
+      <section class="auth-card">
+        <div class="auth-tabs">
+          <button id="tabLoginBtn" class="auth-tab active" type="button" onclick="switchAuthTab('login')">Đăng nhập</button>
+          <button id="tabRegisterBtn" class="auth-tab" type="button" onclick="switchAuthTab('register')">Đăng ký</button>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" class="form-control" value="admin@taskflow.vn" required />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Mật khẩu</label>
+            <input type="password" id="loginPassword" class="form-control" value="123456" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Đăng nhập vào Workspace</button>
+        </form>
+
+        <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label for="regFullName">Họ và tên</label>
+            <input type="text" id="regFullName" class="form-control" placeholder="Nguyễn Văn A" required />
+          </div>
+          <div class="form-group">
+            <label for="regEmail">Email</label>
+            <input type="email" id="regEmail" class="form-control" placeholder="thanhvien@taskflow.vn" required />
+          </div>
+          <div class="form-group">
+            <label for="regRole">Vai trò chuyên môn</label>
+            <select id="regRole" class="form-control">
+              <option value="Fullstack Developer">Fullstack Developer</option>
+              <option value="Frontend Developer">Frontend Developer</option>
+              <option value="Backend Developer">Backend Developer</option>
+              <option value="Project Manager">Project Manager</option>
+              <option value="QA/Tester">QA/Tester</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Mật khẩu (tối thiểu 6 ký tự)</label>
+            <input type="password" id="regPassword" class="form-control" minlength="6" placeholder="••••••" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Tạo tài khoản mới</button>
+        </form>
+
+        <div class="demo-box">
+          <div class="demo-title">Đăng nhập nhanh tài khoản Demo (MK: <code>123456</code>)</div>
+          <div class="demo-buttons">
+            <button type="button" class="btn-chip" onclick="quickLogin('admin@taskflow.vn')">Leader (PM)</button>
+            <button type="button" class="btn-chip" onclick="quickLogin('binh@taskflow.vn')">Frontend</button>
+            <button type="button" class="btn-chip" onclick="quickLogin('cuong@taskflow.vn')">Backend</button>
+            <button type="button" class="btn-chip" onclick="quickLogin('dung@taskflow.vn')">QA/Tester</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== 2. WORKSPACE VIEW ==================== -->
+  <div id="appView" class="app-layout hidden">
+    <div id="sidebarOverlay" class="sidebar-overlay hidden" onclick="toggleSidebar(false)"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-left">
+          <span class="brand-badge">TF</span>
+          <div>
+            <div class="brand-name">TaskFlow</div>
+            <div class="brand-sub">Kanban Workspace</div>
+          </div>
+        </div>
+        <button type="button" class="btn-icon mobile-only" onclick="toggleSidebar(false)" aria-label="Đóng menu">✕</button>
+      </div>
+
+      <div class="sidebar-header">
+        <span>Dự án của bạn</span>
+        <button type="button" class="btn btn-primary btn-xs" onclick="openProjectModal(null)">+ Tạo mới</button>
+      </div>
+
+      <ul id="projectList" class="project-list"></ul>
+
+      <div class="sidebar-footer">
+        <div id="dbStatusBadge" class="db-badge">Đang kiểm tra CSDL...</div>
+        <div class="user-card">
+          <div class="user-info">
+            <div id="currentUserAvatar" class="avatar">U</div>
+            <div class="user-text">
+              <div id="currentUserName" class="user-name">User</div>
+              <div id="currentUserRole" class="user-role">Member</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs" onclick="handleLogout()">Thoát</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="btn btn-secondary btn-sm mobile-only" onclick="toggleSidebar(true)" aria-label="Mở menu">☰</button>
+          <div class="project-heading">
+            <div class="project-title-row">
+              <h1 id="activeProjectName">Đang tải dự án...</h1>
+              <span id="activeProjectCode" class="code-pill">--</span>
+            </div>
+            <div id="activeProjectMeta" class="project-meta"></div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="view-switcher">
+            <button id="btnViewKanban" class="view-btn active" type="button" onclick="switchWorkspaceView('kanban')">Bảng Kanban</button>
+            <button id="btnViewStats" class="view-btn" type="button" onclick="switchWorkspaceView('stats')">Thống kê & Tiến độ</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openMembersModal()">
+            Thành viên (<span id="memberCountBadge">0</span>)
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openProjectModal(state.activeProjectId)">Thiết lập dự án</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openCreateTaskModal('todo')">+ Công việc</button>
+        </div>
+      </header>
+
+      <section id="filterBar" class="filter-bar">
+        <div class="filter-controls">
+          <input
+            type="text"
+            id="searchInput"
+            class="form-control filter-search"
+            placeholder="Tìm theo tiêu đề hoặc mô tả..."
+            oninput="renderKanbanBoard()"
+          />
+          <select id="filterPriority" class="form-control filter-select" onchange="renderKanbanBoard()">
+            <option value="all">Mọi độ ưu tiên</option>
+            <option value="urgent">Khẩn cấp (Urgent)</option>
+            <option value="high">Cao (High)</option>
+            <option value="medium">Trung bình (Medium)</option>
+            <option value="low">Thấp (Low)</option>
+          </select>
+          <select id="filterAssignee" class="form-control filter-select" onchange="renderKanbanBoard()">
+            <option value="all">Tất cả thành viên</option>
+          </select>
+          <label class="checkbox-pill">
+            <input type="checkbox" id="filterOverdue" onchange="renderKanbanBoard()" />
+            <span>Chỉ việc quá hạn</span>
+          </label>
+          <button type="button" class="btn btn-ghost btn-xs" onclick="resetFilters()">Đặt lại</button>
+        </div>
+
+        <div class="filter-right">
+          <span id="boardSummaryBadge" class="summary-pill">0/0 hoàn thành</span>
+          <div id="memberAvatarsBar" class="avatar-stack"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 1: KANBAN BOARD -->
+      <section id="kanbanSection" class="workspace-body">
+        <div class="kanban-board">
+          <div
+            class="kanban-column"
+            data-status="todo"
+            ondragover="handleDragOver(event)"
+            ondragleave="handleDragLeave(event)"
+            ondrop="handleDrop(event, 'todo')"
+          >
+            <div class="column-header">
+              <div class="column-title">
+                <span class="status-dot dot-todo"></span>
+                <span>TO DO</span>
+                <span class="column-sub">Cần làm</span>
+              </div>
+              <span id="count-todo" class="task-count">0</span>
+            </div>
+            <div id="list-todo" class="task-list"></div>
+            <button type="button" class="column-add-btn" onclick="openCreateTaskModal('todo')">+ Thêm thẻ công việc</button>
+          </div>
+
+          <div
+            class="kanban-column"
+            data-status="in_progress"
+            ondragover="handleDragOver(event)"
+            ondragleave="handleDragLeave(event)"
+            ondrop="handleDrop(event, 'in_progress')"
+          >
+            <div class="column-header">
+              <div class="column-title">
+                <span class="status-dot dot-progress"></span>
+                <span>IN PROGRESS</span>
+                <span class="column-sub">Đang thực hiện</span>
+              </div>
+              <span id="count-in_progress" class="task-count">0</span>
+            </div>
+            <div id="list-in_progress" class="task-list"></div>
+            <button type="button" class="column-add-btn" onclick="openCreateTaskModal('in_progress')">+ Thêm thẻ công việc</button>
+          </div>
+
+          <div
+            class="kanban-column"
+            data-status="done"
+            ondragover="handleDragOver(event)"
+            ondragleave="handleDragLeave(event)"
+            ondrop="handleDrop(event, 'done')"
+          >
+            <div class="column-header">
+              <div class="column-title">
+                <span class="status-dot dot-done"></span>
+                <span>DONE</span>
+                <span class="column-sub">Hoàn thành</span>
+              </div>
+              <span id="count-done" class="task-count">0</span>
+            </div>
+            <div id="list-done" class="task-list"></div>
+            <button type="button" class="column-add-btn" onclick="openCreateTaskModal('done')">+ Thêm thẻ công việc</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: DASHBOARD STATS -->
+      <section id="statsSection" class="workspace-body hidden">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Tổng số công việc</div>
+            <div id="statTotal" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Tỷ lệ hoàn thành</div>
+            <div id="statCompletion" class="stat-value text-success">0%</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Đang thực hiện</div>
+            <div id="statInProgress" class="stat-value text-primary">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Công việc quá hạn</div>
+            <div id="statOverdue" class="stat-value text-danger">0</div>
+          </div>
+        </div>
+
+        <div class="stats-panels">
+          <div class="panel-card">
+            <h3>Tỷ lệ trạng thái & Phân bổ độ ưu tiên</h3>
+            <div class="donut-layout">
+              <div id="statusDonutChart" class="donut-box"></div>
+              <div id="statusBreakdownBars" class="bars-stack"></div>
+            </div>
+            <hr class="divider" />
+            <div id="priorityBreakdownBars" class="bars-stack"></div>
+          </div>
+
+          <div class="panel-card">
+            <h3>Cảnh báo hạn chót (Quá hạn & Sắp đến hạn)</h3>
+            <div id="deadlineAlertsList" class="alert-list"></div>
+          </div>
+        </div>
+
+        <div class="panel-card" style="margin-top: 20px;">
+          <h3>Hiệu suất & Khối lượng công việc theo thành viên</h3>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Thành viên</th>
+                  <th>Vai trò</th>
+                  <th>Cần làm</th>
+                  <th>Đang làm</th>
+                  <th>Hoàn thành</th>
+                  <th>Quá hạn</th>
+                  <th>Tỷ lệ hoàn thành</th>
+                </tr>
+              </thead>
+              <tbody id="memberStatsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 3. MODAL TASK DETAIL ==================== -->
+  <div id="taskModal" class="modal-backdrop hidden">
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h2 id="taskModalTitle">Chi tiết Công việc</h2>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeTaskModal()">✕ Đóng</button>
+      </div>
+
+      <form id="taskForm" onsubmit="handleSaveTask(event)">
+        <input type="hidden" id="taskIdInput" />
+
+        <div class="form-group">
+          <label for="taskTitleInput">Tiêu đề công việc *</label>
+          <input type="text" id="taskTitleInput" class="form-control" required placeholder="Nhập tên công việc..." />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="taskStatusInput">Cột Kanban</label>
+            <select id="taskStatusInput" class="form-control">
+              <option value="todo">TO DO (Cần làm)</option>
+              <option value="in_progress">IN PROGRESS (Đang thực hiện)</option>
+              <option value="done">DONE (Hoàn thành)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="taskPriorityInput">Độ ưu tiên</label>
+            <select id="taskPriorityInput" class="form-control">
+              <option value="low">Thấp (Low)</option>
+              <option value="medium">Trung bình (Medium)</option>
+              <option value="high">Cao (High)</option>
+              <option value="urgent">Khẩn cấp (Urgent)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="taskAssigneeInput">Người phụ trách</label>
+            <select id="taskAssigneeInput" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label for="taskDeadlineInput">Hạn chót (Deadline)</label>
+            <input type="date" id="taskDeadlineInput" class="form-control" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="taskDescInput">Mô tả chi tiết</label>
+          <textarea id="taskDescInput" class="form-control" rows="3" placeholder="Mô tả yêu cầu, tiêu chí hoàn thành..."></textarea>
+        </div>
+
+        <div class="modal-actions-row">
+          <button type="button" id="btnDeleteTask" class="btn btn-danger btn-sm hidden" onclick="handleDeleteTask()">Xóa công việc</button>
+          <div class="modal-actions-right">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeTaskModal()">Hủy</button>
+            <button type="submit" class="btn btn-primary btn-sm">Lưu công việc</button>
+          </div>
+        </div>
+      </form>
+
+      <div id="taskExtraSection" class="extra-section hidden">
+        <div class="section-header-row">
+          <h3>Tài liệu đính kèm (<span id="attachmentCount">0</span>)</h3>
+          <label class="btn btn-secondary btn-xs">
+            + Tải file lên
+            <input type="file" id="attachmentFileInput" style="display: none;" onchange="handleUploadAttachment(event)" />
+          </label>
+        </div>
+        <ul id="attachmentList" class="item-list"></ul>
+
+        <h3 style="margin-top: 18px;">Bình luận & Ghi chú tiến độ</h3>
+        <ul id="commentList" class="item-list"></ul>
+        <div class="comment-compose">
+          <input
+            type="text"
+            id="newCommentInput"
+            class="form-control"
+            placeholder="Nhập ghi chú trao đổi (nhấn Enter để gửi)..."
+            onkeydown="if (event.key === 'Enter') { event.preventDefault(); handleAddComment(); }"
+          />
+          <button type="button" class="btn btn-primary btn-sm" onclick="handleAddComment()">Gửi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. MODAL PROJECT CREATE/EDIT ==================== -->
+  <div id="projectModal" class="modal-backdrop hidden">
+    <div class="modal-content modal-sm">
+      <div class="modal-header">
+        <h2 id="projectModalTitle">Tạo Dự án Mới</h2>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeProjectModal()">✕</button>
+      </div>
+      <form onsubmit="handleSaveProject(event)">
+        <input type="hidden" id="editProjectIdInput" />
+        <div class="form-group">
+          <label for="projNameInput">Tên dự án *</label>
+          <input type="text" id="projNameInput" class="form-control" required placeholder="VD: Hệ thống TaskFlow Kanban" />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="projCodeInput">Mã dự án</label>
+            <input type="text" id="projCodeInput" class="form-control" placeholder="VD: TF-DA2" />
+          </div>
+          <div class="form-group">
+            <label for="projStartInput">Ngày bắt đầu</label>
+            <input type="date" id="projStartInput" class="form-control" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="projEndInput">Hạn hoàn thành</label>
+          <input type="date" id="projEndInput" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label for="projDescInput">Mô tả dự án</label>
+          <textarea id="projDescInput" class="form-control" rows="3"></textarea>
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" id="btnDeleteProject" class="btn btn-danger btn-sm hidden" onclick="handleDeleteProject()">Xóa dự án</button>
+          <div class="modal-actions-right">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeProjectModal()">Hủy</button>
+            <button type="submit" class="btn btn-primary btn-sm">Lưu dự án</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 5. MODAL MEMBERS ==================== -->
+  <div id="membersModal" class="modal-backdrop hidden">
+    <div class="modal-content modal-md">
+      <div class="modal-header">
+        <h2>Quản lý Thành viên Dự án</h2>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeMembersModal()">✕</button>
+      </div>
+      <form onsubmit="handleAddMember(event)" class="member-add-row">
+        <select id="addMemberUserSelect" class="form-control"></select>
+        <select id="addMemberRoleSelect" class="form-control" style="max-width: 185px;">
+          <option value="Developer">Developer</option>
+          <option value="Frontend Developer">Frontend Developer</option>
+          <option value="Backend Developer">Backend Developer</option>
+          <option value="UI/UX Designer">UI/UX Designer</option>
+          <option value="QA/Tester">QA/Tester</option>
+          <option value="Project Manager">Project Manager</option>
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">+ Thêm</button>
+      </form>
+      <ul id="projectMembersList" class="item-list"></ul>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="/js/app.js"></script>
+</body>
+</html>

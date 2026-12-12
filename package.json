@@ -1,0 +1,27 @@
+{
+  "name": "taskflow-kanban",
+  "version": "1.0.0",
+  "description": "Hệ thống quản lý công việc và theo dõi tiến độ dự án theo mô hình Kanban (TaskFlow - Đồ án 2)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/api.test.js"
+  },
+  "keywords": [
+    "kanban",
+    "taskflow",
+    "project-management",
+    "mysql",
+    "nodejs",
+    "do-an-2"
+  ],
+  "author": "TaskFlow DA2",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "mysql2": "^3.24.6"
+  }
+}

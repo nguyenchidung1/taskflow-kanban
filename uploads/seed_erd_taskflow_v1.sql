@@ -1,0 +1,2 @@
+-- TaskFlow Kanban Schema Snapshot (6 Bang Chinh)
+-- Users, Projects, Project_Members, Tasks, Task_Attachments, Task_Comments

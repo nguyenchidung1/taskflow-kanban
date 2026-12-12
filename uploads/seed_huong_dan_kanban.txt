@@ -1,0 +1,4 @@
+TASKFLOW KANBAN - QUY TRINH LAM VIEC
+1. To Do: Cong viec moi tao hoac cho xu ly.
+2. In Progress: Dang thuc hien boi thanh vien du an.
+3. Done: Da hoan thanh va kiem tra.
